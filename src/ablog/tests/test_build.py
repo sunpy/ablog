@@ -82,3 +82,33 @@ def test_feed(app, status, warning):
     assert categories[1].attrib["label"] == "Foo Tag"
     content = social_entry.find("{http://www.w3.org/2005/Atom}content")
     assert "Foo Post Title" in content.text
+
+
+@pytest.mark.sphinx("html", testroot="field-list")
+def test_field_list_before_post_directive(app):
+    """
+    A page matched by ``blog_post_pattern`` that starts with a field list and
+    uses the post directive should not register a duplicate post or hang.
+    """
+    app.build()
+
+    assert app.statuscode == 0
+    assert (app.outdir / "posts/one.html").exists()
+    posts = app.env.ablog_posts["posts/one"]
+    assert len(posts) == 1
+    assert posts[0]["title"] == "Title"
+
+
+@pytest.mark.sphinx("html", testroot="always-section")
+def test_post_at_document_root_with_post_always_section(app):
+    """
+    A post directive without a containing section should fall back to the
+    document instead of looping forever when ``post_always_section`` is set.
+    """
+    app.build()
+
+    assert app.statuscode == 0
+    assert (app.outdir / "posts/one.html").exists()
+    posts = app.env.ablog_posts["posts/one"]
+    assert len(posts) == 1
+    assert posts[0]["title"] == "Title"

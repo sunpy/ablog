@@ -182,9 +182,9 @@ class CheckFrontMatter(SphinxTransform):
             metadata["date"] = list(docinfo.findall(nodes.date))[0].astext()
         if "blogpost" not in metadata and self.env.docname not in self.config.matched_blog_posts:
             return None
-        for node in self.document.findall(PostNode):
-            if node:
-                logging.warning("Found blog post front-matter as well as post directive, using post directive.")
+        if list(self.document.findall(PostNode)):
+            logging.warning("Found blog post front-matter as well as post directive, using post directive.")
+            return None
         # Iterate through metadata and create a PostNode with relevant fields
         option_spec = PostDirective.option_spec
         for key, val in metadata.items():
@@ -310,10 +310,11 @@ def process_posts(app, doctree):
             # section title, and first few paragraphs of the section of post
             # are used when there are more than 1 posts
             section = node
-            while True:
-                if isinstance(section, nodes.section):
-                    break
-                section = node.parent
+            while section is not None and not isinstance(section, nodes.section):
+                section = section.parent
+            if section is None:
+                # Posts at the document root have no containing section.
+                section = doctree
         else:
             section = doctree
         # get updates here, in the section that post belongs to
@@ -372,7 +373,7 @@ def process_posts(app, doctree):
         if not label:
             label = slugify(title)
         section_name = ""
-        if multi_post and section.parent is not doctree:
+        if multi_post and section is not doctree and section.parent is not doctree:
             section_name = section.attributes["ids"][0]
             label += "-" + section_name
         else:
@@ -381,7 +382,7 @@ def process_posts(app, doctree):
             # ! this does not work for sections
             app.env.domains["std"].data["labels"][label] = (docname, label, title)
             app.env.domains["std"].data["anonlabels"][label] = (docname, label)
-        if section.parent is doctree:
+        if section is not doctree and section.parent is doctree:
             section_copy = section[0].deepcopy()
         else:
             section_copy = section.deepcopy()

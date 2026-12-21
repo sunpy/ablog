@@ -1,0 +1,7 @@
+Blog
+====
+
+.. toctree::
+   :glob:
+
+   posts/*
